@@ -21,9 +21,24 @@
 
 using namespace std;
 
+/*
+ * Assumptions (shared by all three functions):
+ *  - readGraph() has already been called, so the globals n, adjList, and
+ *    adjMatrix are initialised.
+ *  - Edge weights are non-negative (required for Dijkstra's correctness).
+ *  - 1e9 is used as the "infinity" sentinel for unreachable nodes, matching
+ *    the initialisation in graph.cpp. Two sentinels added together (~2e9)
+ *    still fit in a signed 32-bit int, so no overflow guard is needed in
+ *    Floyd-Warshall.
+ */
+
+// Single-source shortest paths from `src` using Dijkstra's algorithm.
+// Complexity: O((V + E) log V) using a binary-heap priority queue.
 vector<int> dijkstra(int src) {
     vector<int> dist(n, 1e9);
 
+    // Min-heap of (distance, node) so that the closest unsettled node is
+    // always extracted first.
     priority_queue<pair<int,int>, vector<pair<int,int>>, greater<pair<int,int>>> pq;
 
     dist[src] = 0;
@@ -33,8 +48,11 @@ vector<int> dijkstra(int src) {
         auto [d, u] = pq.top();
         pq.pop();
 
+        // Lazy deletion: skip stale entries left in the heap after a better
+        // distance to `u` was found.
         if (d > dist[u]) continue;
 
+        // Relax every outgoing edge from u.
         for (auto [v, w] : adjList[u]) {
             if (dist[u] + w < dist[v]) {
                 dist[v] = dist[u] + w;
@@ -46,6 +64,9 @@ vector<int> dijkstra(int src) {
     return dist;
 }
 
+// All-Pairs Shortest Paths by running Dijkstra from every source.
+// Complexity: O(V * (V + E) log V). Faster than Floyd-Warshall on sparse
+// graphs; here both algorithms must produce the same matrix.
 vector<vector<int>> repeatedDijkstra() {
     vector<vector<int>> all(n, vector<int>(n));
 
@@ -55,6 +76,9 @@ vector<vector<int>> repeatedDijkstra() {
     return all;
 }
 
+// All-Pairs Shortest Paths via Floyd-Warshall dynamic programming.
+// Complexity: O(V^3). For each intermediate node k, try to improve every
+// pair (i, j) by routing through k.
 vector<vector<int>> floydWarshall() {
     vector<vector<int>> dist = adjMatrix;
 
